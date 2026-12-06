@@ -1,3 +1,5 @@
+[![Support this project on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/mtiluk)
+
 ![Tracking Individual Flight](./images/flight-tracking.jpg)
 
 # soko

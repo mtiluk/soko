@@ -4,10 +4,8 @@ from adafruit_display_shapes.line import Line
 from adafruit_display_shapes.rect import Rect
 
 from .. import theme
-from ..model import hhmm, hhmm_long, TAXI_KT
+from ..model import hhmm, hhmm_long, TAXI_KT, NEAR_NM
 from .base import Screen
-
-NEAR_NM = 5
 
 
 class FlightScreen(Screen):

@@ -19,9 +19,12 @@ class FlightAPI:
         return True
 
     def fetch_nearby(self, lat, lon, radius_nm):
-        """Raw aircraft records within radius_nm of (lat, lon)."""
+        """Raw aircraft records within radius_nm of (lat, lon), or None if
+        the request failed (as opposed to [] for an empty sky)."""
         data, _ = self.net.get_json(NEARBY_API.format(lat, lon, int(radius_nm)))
-        return (data or {}).get("ac") or []
+        if data is None:
+            return None
+        return data.get("ac") or []
 
     def fetch_route(self, state):
         """One-shot per flight: cached on success, dropped on a definite 404."""

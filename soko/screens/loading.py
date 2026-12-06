@@ -49,5 +49,6 @@ class Loading(Screen):
         self._t = 0.0
 
     def tick(self, dt):
-        self._t += dt
-        self._beacon.hidden = (self._t % BEACON_PERIOD) > BEACON_ON
+        # Keep _t small so float precision never degrades while this is on screen.
+        self._t = (self._t + dt) % BEACON_PERIOD
+        self._beacon.hidden = self._t > BEACON_ON

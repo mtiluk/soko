@@ -1,4 +1,4 @@
-[![Support this project on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/mtiluk)
+<a href="https://ko-fi.com/mtiluk"><img src="./images/kofi-banner.png" alt="Support this project on Ko-fi" width="335"></a>
 
 ![Tracking Individual Flight](./images/flight-tracking.jpg)
 
@@ -43,6 +43,10 @@ Open **http://soko.local** (or the board's IP address) from any device on the sa
 - **Notify**: send a test notification, with examples for curl and Home Assistant.
 - **Settings**: home location, time zone, units, brightness, night mode, Wi-Fi, a panel password, and firmware updates over Wi-Fi.
 - **Info**: how everything works.
+
+![The Now tab: a live copy of the panel](./images/web-now.png 'Now')
+![Settings: home location, time zone and units](./images/web-settings.png 'Settings')
+![The Info tab](./images/web-info.png 'Info')
 
 ## Hardware
 

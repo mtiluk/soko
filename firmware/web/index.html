@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
+<title>soko</title>
+<style>
+@font-face{font-family:Inter;src:url(/inter.woff2) format("woff2");font-weight:400 600;font-style:normal;font-display:swap}
+/* Design: dark, compact and quiet. One accent colour, used only for meaning
+   (actions, "on", the active place); contrast otherwise comes from borders
+   and greys. Every control is 32px tall with the same small radius. */
+:root{
+ --bg:#18181a;--card:#18181a;--muted:#27272a;--muted-fg:#a2a2a9;--border:#27272a;--input:#27272a;--ring:#85858b;
+ --primary:#9ad8b2;--primary-fg:#0f2418;--accent:#b8e6c8;--destructive:#d89894;--success:#22c55e;--fg:#fafafa;
+ --warn:#fcd34d;--info:#7dd3fc;
+ --sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+ --display:var(--sans);
+ --mono:"JetBrains Mono Variable","JetBrains Mono",ui-monospace,Consolas,monospace;
+ --ease:cubic-bezier(.22,1,.36,1);--s:4.48px;
+}
+*{box-sizing:border-box}
+html{height:100%}body{margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased;scrollbar-width:thin;scrollbar-color:var(--muted) transparent}
+::selection{background:#9ad8b24d}
+b,strong{font-weight:600}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:12px;color:#fafafacc;background:var(--muted);padding:1px 5px;border-radius:4px}
+pre{font:12px/1.55 var(--mono);background:#27272a4d;border:1px solid var(--border);border-radius:6px;padding:10px 12px;overflow:auto;margin:0;white-space:pre}
+.hidden{display:none!important}
+
+/* --- shell: a plain top bar, then one centred column --- */
+body{display:flex;flex-direction:column;min-height:100%}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:32px;height:64px;padding:0 32px;background:var(--bg)}
+.brand{flex:none;font:600 16px var(--display);letter-spacing:.01em}
+.nav{flex:1;display:flex;gap:24px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav button{flex:none;height:32px;padding:0;border:0;background:none;color:var(--muted-fg);font:14px var(--sans);cursor:pointer;transition:color .15s}
+.nav button:hover,.nav button[aria-current=page]{color:var(--fg)}
+main{flex:1;display:flex;padding:32px 32px 96px}
+.page{width:100%;max-width:640px;margin:auto}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:32px}
+.page-head h1{font:500 22px var(--display);margin:0 0 6px;letter-spacing:-.01em}
+.page-head p{margin:0;font-size:13.5px;color:var(--muted-fg)}
+@media (max-width:719px){
+ .top{flex-wrap:wrap;height:auto;gap:0;padding:12px 16px 4px}
+ .brand{flex-basis:100%;padding-bottom:8px}
+ .nav{gap:18px}
+ main{padding:24px 16px 96px}
+ .page{margin:0 auto}
+ .page-head{flex-direction:column;align-items:stretch}
+}
+
+/* --- info --- */
+.nav .end{margin-left:auto}
+.prose{font-size:13.5px;line-height:1.65;color:#fafafad9}
+.prose p{margin:0}.prose p+p,.prose p+ol,.prose p+ul,.prose ol+p,.prose ul+p{margin-top:10px}
+.prose ol,.prose ul{margin:0;padding-left:20px}.prose li+li{margin-top:6px}
+.prose b{color:var(--fg);font-weight:500}
+.prose .k{display:inline-block;padding:0 6px;border:1px solid var(--input);border-radius:4px;font-size:12px;color:var(--fg)}
+.apptypes{display:grid;grid-template-columns:110px 1fr;gap:8px 16px;margin:0}
+.apptypes dt{font-weight:500;color:var(--fg)}.apptypes dd{margin:0}
+@media (max-width:519px){.apptypes{grid-template-columns:1fr;gap:2px}.apptypes dd{margin-bottom:8px}}
+
+/* --- sections: no boxes, just space and a faint rule --- */
+.card{margin-bottom:24px}
+.card-body{padding:0}
+.sec{padding:28px 0;border-top:1px solid var(--border)}
+.sec:first-child{border-top:0;padding-top:0}
+.sec:last-child{padding-bottom:0}
+.dialog .sec,.dialog .sec:first-child,.dialog .sec:last-child{padding:20px}
+.sec-head{margin-bottom:16px}
+.sec-head h2{font-size:14px;font-weight:500;margin:0}
+.sec-head p{font-size:13px;color:var(--muted-fg);margin:4px 0 0}
+.stack>*+*{margin-top:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+
+/* --- form fields: label, control, then a hint or an error --- */
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field>label,.lbl{font-size:12px;font-weight:500;display:flex;align-items:center;gap:6px}
+.field>label .opt{font-weight:400;color:var(--muted-fg)}
+.hint{font-size:12px;color:var(--muted-fg);text-wrap:pretty}
+input,select,textarea{height:32px;width:100%;min-width:0;border:1px solid var(--input);border-radius:6px;background:#27272a4d;color:var(--fg);padding:4px 10px;font:14px var(--sans);outline:none;transition:border-color .15s}
+input::placeholder,textarea::placeholder{color:#a2a2a980}
+input:focus-visible,select:focus-visible,textarea:focus-visible{border-color:var(--ring)}
+input:disabled,select:disabled{opacity:.5;cursor:not-allowed}
+select{appearance:none;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23a2a2a9' stroke-width='1.5' viewBox='0 0 24 24'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+select option{background:#18181a}
+textarea{height:auto;min-height:80px;resize:vertical;padding:8px 10px;line-height:1.6;font:13px/1.6 var(--mono)}
+input[type=color]{padding:3px;cursor:pointer}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border:0;border-radius:3px}
+input[type=range]{height:20px;padding:0;border:0;background:none;accent-color:var(--primary)}
+input[type=file]{height:auto;padding:6px;font-size:13px;color:var(--muted-fg)}
+input[type=file]::file-selector-button{height:26px;margin-right:10px;border:1px solid var(--input);border-radius:5px;background:transparent;color:var(--fg);font:500 12px var(--sans);padding:0 10px;cursor:pointer}
+@media (min-width:768px){input,select{font-size:13px}}
+
+/* --- buttons: primary, outline, ghost --- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 11px;border:1px solid transparent;border-radius:6px;font:500 12px var(--sans);white-space:nowrap;cursor:pointer;user-select:none;transition:background .15s,color .15s;background:var(--primary);color:var(--primary-fg);text-decoration:none}
+.btn:hover{background:#9ad8b2d9}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:1px solid var(--ring);outline-offset:2px}
+.btn:disabled{opacity:.5;pointer-events:none}
+.btn.outline{background:transparent;border-color:var(--input);color:var(--fg)}
+.btn.outline:hover{background:var(--muted)}
+.btn.ghost{background:transparent;color:var(--muted-fg)}
+.btn.ghost:hover{background:var(--muted);color:var(--fg)}
+.btn.danger{background:transparent;border-color:var(--input);color:var(--destructive)}
+.btn.danger:hover{background:#d898941a}
+.btn.sm{height:26px;padding:0 8px;font-size:11.5px}
+.btn.icon{width:32px;padding:0}.btn.icon.sm{width:26px}
+.btn svg{width:16px;height:16px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* --- switch, segmented control, pills --- */
+.sw-row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.sw-row .lbl{display:block}
+.sw-row .hint{margin-top:2px}
+.switch{position:relative;flex:none;width:36px;height:20px;border:1px solid #a2a2a966;border-radius:6px;background:var(--muted);cursor:pointer;padding:0;transition:background .15s,border-color .15s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:3px;background:var(--muted-fg);transition:transform .2s var(--ease),background .15s}
+.switch[aria-checked=true]{background:var(--primary);border-color:var(--primary)}
+.switch[aria-checked=true]::after{transform:translateX(16px);background:var(--primary-fg)}
+.switch:focus-visible{outline:1px solid var(--ring);outline-offset:2px}
+.seg{position:relative;display:flex;flex-wrap:wrap;border:1px solid var(--input);border-radius:6px;background:#27272a4d;padding:2px}
+.seg button{flex:1;height:26px;padding:0 10px;border:0;border-radius:4px;background:none;color:var(--muted-fg);font:12px var(--sans);white-space:nowrap;cursor:pointer;transition:background .2s var(--ease),color .15s}
+.seg button:hover{color:var(--fg)}
+.seg button[aria-checked=true]{background:var(--muted);color:var(--fg);font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap;background:var(--muted);color:var(--muted-fg)}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.8}
+.pill.success{background:#22c55e1a;color:var(--success)}
+.pill.warning{background:#fcd34d1a;color:#fde68a}
+.pill.danger{background:#d898941a;color:var(--destructive)}
+.pill.info{background:#7dd3fc1a;color:#bae6fd}
+.tag{flex:none;white-space:nowrap;display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:4px;background:var(--muted);font-size:11px;color:var(--muted-fg)}
+.msg{font-size:12px;min-height:0}
+.msg:empty{display:none}
+.msg.err{color:var(--destructive)}.msg.ok{color:var(--success)}
+
+/* --- now --- */
+.mirror{display:block;width:100%;aspect-ratio:2/1;background:#000;border-radius:6px;image-rendering:pixelated}
+.now-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.now-bar .showing{font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.kv{gap:16px;margin-top:28px}
+.kv dt{font-size:12px;color:var(--muted-fg)}
+.kv dd{margin:2px 0 0;font-size:13px;font-weight:500;word-break:break-word}
+/* Memory and storage: a label, the amount, and one thin bar. */
+.meters{display:grid;gap:18px;margin-top:28px}
+.meters:empty{display:none}
+.meter .m-top{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;font-size:12px}
+.meter .m-label{color:var(--muted-fg)}
+.meter .m-val{font-variant-numeric:tabular-nums}
+.meter .bar{height:3px;border-radius:2px;background:var(--muted);overflow:hidden}
+.meter .bar i{display:block;height:100%;border-radius:2px;background:var(--primary);transition:width .6s var(--ease)}
+
+/* --- app list --- */
+.list .row{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 8px;border-top:1px solid var(--border);transition:background .15s}
+.list .row:first-child{border-top:0}
+.list .row:hover{background:#27272a66}
+.list .row .order{display:flex;flex-direction:column}
+.list .row .order .btn{height:16px;width:22px;padding:0;border-radius:4px}
+.list .row .order svg{width:12px;height:12px}
+.list .row .info{flex:1;min-width:0;cursor:pointer}
+.list .row .name{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500}
+.list .row .name span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .row .meta{overflow:hidden;display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;color:var(--muted-fg);min-width:0}
+.list .row .meta .sum{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .row.off .info{opacity:.45}
+.empty{padding:32px 20px;text-align:center;font-size:13px;color:var(--muted-fg)}
+.days{display:flex;gap:4px;flex-wrap:wrap}
+.days button{height:28px;min-width:42px;padding:0 8px;border:1px solid var(--input);border-radius:6px;background:transparent;color:var(--muted-fg);font:12px var(--sans);cursor:pointer}
+.days button[aria-pressed=true]{background:var(--muted);color:var(--fg);font-weight:500;border-color:var(--muted)}
+
+/* --- dialog --- */
+.overlay{position:fixed;inset:0;z-index:50;overflow-y:auto}
+.overlay .scrim{position:fixed;inset:0;background:#00000099;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:fade .2s}
+.overlay .wrap{position:relative;min-height:100%;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px}
+@media (min-width:640px){.overlay .wrap{align-items:center}}
+.dialog{position:relative;width:100%;max-width:560px;border:1px solid var(--border);border-radius:8px;background:var(--card);box-shadow:0 25px 50px -12px #00000066;outline:none;animation:rise .3s var(--ease)}
+.dialog.wide{max-width:800px}
+.dialog .d-head{position:sticky;top:0;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:16px 20px;border-bottom:1px solid var(--border);background:var(--card);border-radius:8px 8px 0 0}
+.dialog .d-head h2{font-size:14px;font-weight:500;margin:0}
+.dialog .d-head p{font-size:12px;color:var(--muted-fg);margin:2px 0 0}
+.dialog .d-body{padding:0}
+.dialog .d-foot{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid var(--border);background:var(--card);border-radius:0 0 8px 8px}
+.dialog .d-foot .grow{flex:1}
+@keyframes fade{from{opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.98)}}
+@keyframes slide{from{opacity:0;transform:translateX(24px)}}
+
+/* --- save bar and toasts --- */
+.savebar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border:1px solid var(--border);border-radius:8px;background:var(--muted);box-shadow:0 20px 25px -5px #0000004d;font-size:13px;font-weight:500;animation:rise .3s var(--ease);white-space:nowrap}
+.toasts{position:fixed;right:20px;bottom:20px;z-index:60;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+@media (max-width:719px){.toasts{left:16px;right:16px}}
+.toast{display:flex;align-items:center;gap:10px;min-width:220px;max-width:380px;padding:10px 14px;border:1px solid var(--border);border-radius:8px;background:var(--muted);box-shadow:0 20px 25px -5px #0000004d;font-size:13px;font-weight:500;animation:rise .3s var(--ease)}
+.toast::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--success)}
+.toast.err::before{background:var(--destructive)}
+
+/* --- layout builder --- */
+.builder{display:grid;grid-template-columns:1fr;gap:16px}
+.builder canvas{display:block;width:100%;aspect-ratio:2/1;background:#000;border-radius:6px;touch-action:none;cursor:crosshair;image-rendering:pixelated}
+.els{border:1px solid var(--border);border-radius:6px}
+.els .el{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 10px;border-top:1px solid var(--border);font-size:12.5px;cursor:pointer}
+.els .el:first-child{border-top:0}
+.els .el:hover{background:#27272a66}
+.els .el.sel{background:var(--muted)}
+.els .el span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree{max-height:240px;overflow:auto;font:12px/1.7 var(--mono);background:#27272a4d;border:1px solid var(--border);border-radius:6px;padding:8px 10px}
+.tree .k{color:var(--muted-fg)}
+.tree .leaf{cursor:pointer;border-radius:3px;padding:0 3px}
+.tree .leaf:hover{background:var(--primary);color:var(--primary-fg)}
+.icons{display:flex;flex-wrap:wrap;gap:6px}
+.icons canvas{width:32px;height:32px;padding:4px;background:#000;border:1px solid var(--border);border-radius:6px;image-rendering:pixelated;cursor:pointer}
+.icons canvas:hover{border-color:var(--ring)}
+
+/* --- images --- */
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.file{border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.file .pic{aspect-ratio:2/1;background:#000;display:flex;align-items:center;justify-content:center}
+.file .pic img,.file .pic canvas{max-width:100%;max-height:100%;image-rendering:pixelated}
+.file .fi{padding:10px 12px}
+.file b{display:block;font-size:12.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file .actions{margin-top:8px}
+
+/* --- settings tabs --- */
+.subtabs{display:flex;gap:4px;overflow-x:auto;margin:-8px -10px 28px;padding:0 0 0 0;scrollbar-width:none}
+.subtabs button{display:flex;align-items:center;gap:8px;flex:none;height:32px;padding:0 10px;border:0;border-radius:6px;background:none;color:var(--muted-fg);font:500 13px var(--sans);cursor:pointer;transition:background .15s,color .15s}
+.subtabs button svg{width:16px;height:16px}
+.subtabs button:hover{background:#27272a99;color:var(--fg)}
+.subtabs button[aria-current=page]{background:var(--muted);color:var(--fg)}
+.subtabs button:active{transform:translateY(1px)}
+progress{width:100%;height:6px;appearance:none;border:0;border-radius:3px;background:var(--muted);overflow:hidden}
+progress::-webkit-progress-bar{background:var(--muted)}progress::-webkit-progress-value{background:var(--primary)}progress::-moz-progress-bar{background:var(--primary)}
+.tab{animation:slide .28s var(--ease)}
+</style></head><body>
+<header class="top">
+ <div class="brand">soko</div>
+<nav class="nav" id="tabs" aria-label="Sections">
+ <button data-tab="now" aria-current="page">Now</button>
+ <button data-tab="apps">Apps</button>
+ <button data-tab="images">Images</button>
+ <button data-tab="notify">Notify</button>
+ <button data-tab="settings">Settings</button>
+ <button data-tab="info" class="end">Info</button>
+</nav>
+</header>
+<main><div class="page">
+
+<div id="tab-now" class="tab">
+ <div class="page-head"><div><h1>Now</h1><p>What's on the panel right now, updated every second.</p></div></div>
+ <div class="card" id="setupNote" hidden><div class="card-body"><div class="sw-row"><div><span class="lbl">Not on your Wi-Fi yet</span><p class="hint">Enter your network under Settings, then Wi-Fi. soko restarts and joins it; then open http://soko.local from any device on that network.</p></div>
+  <button class="btn" data-goto="settings:wifi">Set up Wi-Fi</button></div></div></div>
+ <div class="card"><div class="card-body"><canvas id="mirror" class="mirror" width="768" height="384"></canvas>
+  <div class="now-bar"><span class="showing" id="showing"></span><button class="btn outline" id="nextBtn" type="button">Next app<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button></div></div>
+  <div class="meters" id="meters"></div>
+  <dl class="kv" id="status"></dl></div>
+</div>
+
+<div id="tab-apps" class="tab hidden">
+ <div class="page-head"><div><h1>Apps</h1><p>They take turns on the panel, top to bottom. Apps with nothing to show, or outside their schedule, are skipped.</p></div>
+  <div class="actions" style="flex-wrap:nowrap"><select id="addType" style="width:auto">
+   <option value="clock">Clock</option><option value="weather">Weather</option><option value="text">Text message</option>
+   <option value="flights">Flights</option><option value="spotify">Spotify</option><option value="image">Image or GIF</option><option value="custom">Custom layout</option></select>
+   <button class="btn" id="addBtn" type="button">Add app</button></div></div>
+ <div class="card list" id="appList"></div>
+</div>
+
+<div id="tab-images" class="tab hidden">
+ <div class="page-head"><div><h1>Images</h1><p>Pictures and animated GIFs for the Image app and custom layouts.</p></div></div>
+ <div class="card">
+  <div class="sec"><div class="sec-head"><h2>Upload</h2><p>Pictures are resized to fit the panel in your browser before uploading. GIFs are uploaded as they are: best at 128×64, at most 256 pixels a side.</p></div>
+   <div class="stack"><input id="imgFiles" type="file" accept="image/*" multiple>
+   <div class="sw-row"><div><span class="lbl">Fill the panel</span><p class="hint">Crop pictures to fill all 128×64 pixels, instead of fitting the whole picture.</p></div><button class="switch" id="imgFill" role="switch" aria-checked="false" aria-label="Fill the panel"></button></div>
+   <div class="actions"><button class="btn" id="imgUp" type="button">Upload</button><span class="msg" id="imgMsg"></span></div></div></div>
+  <div class="sec"><div class="sec-head"><h2>On the board</h2><p id="fsInfo"></p></div><div class="files" id="fileList"></div></div>
+ </div>
+</div>
+
+<div id="tab-notify" class="tab hidden">
+ <div class="page-head"><div><h1>Notify</h1><p>Put a message on the panel for a few seconds, over whatever is showing.</p></div></div>
+ <div class="card">
+  <div class="sec"><div class="sec-head"><h2>Send a notification</h2><p>Try it out here, then send them from your other apps.</p></div>
+   <div class="stack"><div class="grid"><div class="field"><label for="nTitle">Title <span class="opt">Optional</span></label><input id="nTitle" placeholder="Doorbell"></div>
+    <div class="field"><label for="nIcon">Icon</label><select id="nIcon"></select></div></div>
+   <div class="field"><label for="nText">Message</label><input id="nText" placeholder="Someone's at the door"></div>
+   <div class="grid"><div class="field"><label for="nColour">Colour</label><input id="nColour" type="color" value="#e0a000"></div>
+    <div class="field"><label for="nDur">Seconds on screen</label><input id="nDur" type="number" min="2" max="300" value="10"></div></div>
+   <div class="actions"><button class="btn" id="nSend" type="button">Send to panel</button><span class="msg" id="nMsg"></span></div></div></div>
+  <div class="sec"><div class="sec-head"><h2>From other apps</h2><p>Anything that can make a web request can do this: Home Assistant, iPhone Shortcuts, scripts, CI.</p></div>
+   <div class="stack"><pre id="curlEx"></pre>
+   <div class="lbl">Home Assistant</div><pre id="haEx"></pre>
+   <p class="hint">Fields: <code>text</code>, <code>title</code>, <code>icon</code>, <code>colour</code> (#RRGGBB), <code>duration</code> (seconds). Form fields work too. With a panel password set, add basic auth with user <code>admin</code>.</p></div></div>
+ </div>
+</div>
+
+<div id="tab-info" class="tab hidden">
+ <div class="page-head"><div><h1>Info</h1><p>How soko works, and how to get the most out of it.</p></div></div>
+ <div class="card prose">
+  <div class="sec" id="i-start"><div class="sec-head"><h2>Getting started</h2></div>
+   <ol><li>soko shows a <b>playlist of apps</b> on the panel, one after another. Out of the box that's flights, a clock and the weather.</li>
+   <li>Set your <b>home location</b> and <b>time zone</b> under Settings, then Home and time. Flights and weather depend on them.</li>
+   <li>Add, remove and reorder apps under <b>Apps</b>. Changes don't reach the panel until you press <b>Save</b> in the bar at the bottom of the page.</li>
+   <li>The <b>Now</b> tab shows a live copy of the panel. Use <b>Next app</b> to skip ahead.</li></ol>
+   <p>This page is at <b>http://soko.local</b> from any device on the same Wi-Fi. If that name doesn't work on your device, use the address shown on the Now tab.</p></div>
+  <div class="sec" id="i-apps"><div class="sec-head"><h2>Apps and the playlist</h2></div>
+   <ul><li>Apps play <b>top to bottom</b>, then start again. Use the arrows to move one up or down.</li>
+   <li>Tap an app, or <b>Edit</b>, to change it. Each app has its own settings, and every app has <b>When to show</b>: how many seconds it stays on screen, which days, and an optional time window.</li>
+   <li>The switch on each row turns an app off without removing it.</li>
+   <li>An app is <b>skipped</b> when it's outside its schedule or has nothing to show, like Spotify when nothing is playing. If every app is skipped, soko shows the time.</li>
+   <li>Some apps can <b>cut in</b>: Flights when a plane comes close, Spotify when the song changes. They show straight away, then the playlist carries on.</li>
+   <li><b>Show on panel</b>, in an app's editor, saves your changes and puts that app on screen now.</li></ul></div>
+  <div class="sec" id="i-types"><div class="sec-head"><h2>The apps</h2></div>
+   <dl class="apptypes">
+    <dt>Clock</dt><dd>Large digits, 12 or 24-hour, with the date and seconds if you like.</dd>
+    <dt>Weather</dt><dd>Now and the next three days from Open-Meteo, for home or any other place. No account needed.</dd>
+    <dt>Text</dt><dd>Your own message, with an icon and colours. Lines too wide for the panel scroll. <code>{{time}}</code>, <code>{{date}}</code> and <code>{{day}}</code> fill in live.</dd>
+    <dt>Flights</dt><dd><b>Radar</b> shows aircraft within a radius of home, one at a time, with the airline's logo. <b>Follow one flight</b> tracks a callsign such as BAW117.</dd>
+    <dt>Spotify</dt><dd>What's playing, with album art. Needs a free Spotify developer app; the editor walks you through it step by step.</dd>
+    <dt>Image</dt><dd>A picture or animated GIF from the Images tab, with an optional caption.</dd>
+    <dt>Custom</dt><dd>Your own layout of text, icons, bars and boxes, filled with live data from any web address that returns JSON.</dd></dl></div>
+  <div class="sec" id="i-images"><div class="sec-head"><h2>Images</h2></div>
+   <p>Upload pictures under <b>Images</b>. They're resized for the 128×64 panel in your browser first, so any photo works; turn on <b>Fill the panel</b> to crop instead of fitting the whole picture. GIFs are uploaded as they are and play animated, so make them 128×64 (at most 256 pixels a side) for the best result.</p>
+   <p>Use <b>Add to playlist</b> on a picture to make an Image app for it in one step.</p></div>
+  <div class="sec" id="i-custom"><div class="sec-head"><h2>Custom layouts</h2></div>
+   <ol><li>Add a <b>Custom layout</b> app and enter the <b>address</b> of a JSON API. If it needs a key, put it in the header fields; it's stored on soko and never shown again.</li>
+   <li>Press <b>Fetch data</b>, then click any value in the data to place it on the layout.</li>
+   <li><b>Drag</b> elements on the preview to move them, and use <b>Selected element</b> to change size, colour and alignment.</li></ol>
+   <p>Values appear as <code>{{path}}</code>, like <code>{{main.temp}}</code> or <code>{{list[0].name}}</code>. Add <code>:1</code> for one decimal place: <code>{{main.temp:1}}</code>. A bar's value can be a path too, and an icon's name can come from your data.</p></div>
+  <div class="sec" id="i-notify"><div class="sec-head"><h2>Notifications</h2></div>
+   <p>A notification shows over whatever's on the panel for a few seconds, with a flashing border. Try one on the <b>Notify</b> tab.</p>
+   <p>Anything that can make a web request can send them: Home Assistant, iPhone Shortcuts, scripts. Send a POST to <code>/api/notify</code> with <code>text</code>, and optionally <code>title</code>, <code>icon</code>, <code>colour</code> and <code>duration</code>. The Notify tab has examples you can copy.</p></div>
+  <div class="sec" id="i-settings"><div class="sec-head"><h2>Settings</h2></div>
+   <ul><li><b>Display</b>: daytime brightness, and <b>Dim at night</b> between two times. Night brightness 0 turns the panel off.</li>
+   <li><b>Wi-Fi</b>: change the network soko joins (it restarts), and set a <b>panel password</b>. With one set, your browser asks for it; the user name is <code>admin</code>. Notifications from other apps then need it too.</li>
+   <li><b>Maintenance</b>: install a new firmware file over Wi-Fi, replace the airline logos, or restart. Your apps and settings are kept through updates.</li></ul></div>
+  <div class="sec" id="i-trouble"><div class="sec-head"><h2>Troubleshooting</h2></div>
+   <ul><li><b>soko.local doesn't open.</b> Check your phone or computer is on the same Wi-Fi as soko, then try the address from the Now tab. Some networks, like guest networks, keep devices apart.</li>
+   <li><b>Can't connect to Wi-Fi.</b> If soko can't join its network, it starts its own called <b>soko-setup</b> and shows this on the panel. Join it, open <b>http://192.168.4.1</b>, and enter the network again under Settings, then Wi-Fi.</li>
+   <li><b>An app never shows.</b> Check its switch is on, its days and times, and for Spotify or Custom that it has something to show. The Now tab says what's on screen.</li>
+   <li><b>Panel too bright or dark at night.</b> See Settings, then Display.</li>
+   <li><b>Something's stuck.</b> Restart from Settings, then Maintenance, or unplug soko for a few seconds.</li></ul></div>
+ </div>
+</div>
+
+<div id="tab-settings" class="tab hidden">
+ <div class="page-head"><div><h1>Settings</h1><p>Where soko is, how bright it is, and how it connects.</p></div></div>
+ <nav class="subtabs" id="subtabs" aria-label="Settings sections">
+  <button data-sub="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Home and time</button>
+  <button data-sub="display"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>Display</button>
+  <button data-sub="wifi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r=".8" fill="currentColor"/></svg>Wi-Fi</button>
+  <button data-sub="maint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4 4 0 0 0 5 5l-8 8a2.1 2.1 0 0 1-3-3l8-8z"/><path d="M14.5 6.5 17 4l3 3-2.5 2.5"/></svg>Maintenance</button>
+ </nav>
+ <div class="card">
+  <div id="sub-home">
+   <div class="sec"><div class="sec-head"><h2>Home location</h2><p>Used by Flights and Weather. Right-click your home in Google Maps to copy its coordinates.</p></div>
+    <div class="grid"><div class="field"><label for="lat">Latitude</label><input id="lat" inputmode="decimal" placeholder="52.3676"></div>
+    <div class="field"><label for="lon">Longitude</label><input id="lon" inputmode="decimal" placeholder="4.9041"></div></div></div>
+   <div class="sec"><div class="sec-head"><h2>Time</h2><p>For the clock, schedules and night mode. soko sets its clock over the internet.</p></div>
+    <div class="stack"><div class="field"><label for="tz">Time zone</label><select id="tz"></select></div>
+    <div class="field hidden" id="tzCustomBox"><label for="tzCustom">POSIX time zone</label><input id="tzCustom" placeholder="CET-1CEST,M3.5.0,M10.5.0/3"></div>
+    <div><button class="btn outline sm" id="tzBrowser" type="button">Use this device's time zone</button></div></div></div>
+   <div class="sec"><div class="sec-head"><h2>Units</h2><p>For weather.</p></div><div id="unitsSeg"></div></div>
+  </div>
+  <div id="sub-display" class="hidden">
+   <div class="sec"><div class="sec-head"><h2>Brightness</h2><p>How bright the panel is during the day.</p></div>
+    <div class="field"><label for="bright">Brightness <span class="opt" id="brightVal"></span></label><input id="bright" type="range" min="4" max="255"></div></div>
+   <div class="sec"><div class="stack"><div class="sw-row"><div><span class="lbl">Dim at night</span><p class="hint">Turn the brightness down between these times. 0 turns the panel off.</p></div><button class="switch" id="night" role="switch" aria-checked="false" aria-label="Dim at night"></button></div>
+    <div class="grid" id="nightBox"><div class="field"><label for="nightFrom">From</label><input id="nightFrom" type="time"></div>
+    <div class="field"><label for="nightTo">Until</label><input id="nightTo" type="time"></div>
+    <div class="field"><label for="nightB">Night brightness <span class="opt" id="nightBVal"></span></label><input id="nightB" type="range" min="0" max="128"></div></div></div></div>
+  </div>
+  <div id="sub-wifi" class="hidden">
+   <form id="wifiForm">
+   <div class="sec"><div class="sec-head"><h2>Wi-Fi</h2><p>The network soko joins. Saving restarts it.</p></div>
+    <div class="stack"><div class="field"><label for="ssid">Network name</label><input id="ssid" name="ssid" autocomplete="off"></div>
+    <div class="field"><label for="wpass">Password</label><input id="wpass" name="password" type="password" autocomplete="new-password"><p class="hint" id="wpassHint"></p></div></div></div>
+   <div class="sec"><div class="sec-head"><h2>Panel password</h2><p>Protects this page, the API and over-the-air updates. The user name is <code>admin</code>.</p></div>
+    <div class="field"><label for="admin">Password <span class="opt">Optional</span></label><input id="admin" name="admin" type="password" autocomplete="new-password"><p class="hint" id="adminHint"></p></div></div>
+   <div class="sec"><div class="actions"><button class="btn" type="submit">Save and restart</button><span class="msg" id="wifiMsg"></span></div></div>
+   </form>
+  </div>
+  <div id="sub-maint" class="hidden">
+   <div class="sec"><div class="sec-head"><h2>Firmware</h2><p>Install a new firmware.bin. Your apps and settings are kept.</p></div>
+    <div class="stack"><input id="fw" type="file" accept=".bin"><div><button class="btn outline" id="fwUp" type="button">Install firmware</button></div></div></div>
+   <div class="sec"><div class="sec-head"><h2>Airline logos</h2><p>Replace logos.bin, built by tools/convert_assets.py.</p></div>
+    <div class="stack"><input id="logoFile" type="file" accept=".bin"><div><button class="btn outline" id="logoUp" type="button">Upload logos</button></div></div></div>
+   <div class="sec"><div class="stack"><progress id="prog" class="hidden" max="100" value="0"></progress><span class="msg" id="upMsg"></span>
+    <div class="sw-row"><div><span class="lbl">Restart</span><p class="hint">Restarts soko. It's back in about 20 seconds.</p></div><button class="btn danger" id="restartBtn" type="button">Restart</button></div></div></div>
+  </div>
+ </div>
+</div>
+
+</div></main>
+<div class="savebar hidden" id="saveBar"><span id="saveText">Unsaved changes</span><button class="btn ghost" id="discardBtn" type="button">Discard</button><button class="btn" id="saveBtn" type="button">Save</button></div>
+<div class="toasts" id="toasts"></div>
+<script>
+"use strict";
+const FONT=/*FONT*/;
+const ICONDATA=/*ICONS*/;
+const $=id=>document.getElementById(id);
+const W=128,H=64,MASK="********";
+let CFG=null,SAVED="",STATUS={},FILES=[];
+
+// ---------- small DOM helpers ----------
+function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){const v=attrs[k];
+if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;
+else if(v===true)e.setAttribute(k,"");else if(v!==false&&v!=null)e.setAttribute(k,v)}
+for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e}
+const svg=(d,extra="")=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("fill","none");
+ s.setAttribute("stroke","currentColor");s.setAttribute("stroke-width","1.5");s.setAttribute("stroke-linecap","round");s.setAttribute("stroke-linejoin","round");s.innerHTML=d+extra;return s};
+const IC={up:'<path d="m7 14 5-5 5 5"/>',down:'<path d="m7 10 5 5 5-5"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',play:'<path d="M8 5.5v13l10-6.5z"/>',
+ trash:'<path d="M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13h9l1-13"/>',plus:'<path d="M12 5v14M5 12h14"/>'};
+async function api(path,opts={}){const r=await fetch(path,opts);let j=null;const t=r.headers.get("content-type")||"";
+if(t.includes("json"))j=await r.json();if(!r.ok&&!(j&&j.error))throw new Error(r.status+" "+r.statusText);return j}
+function postJson(path,obj){return api(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(obj)})}
+function msg(el,text,kind){el.className="msg"+(kind?" "+kind:"");el.textContent=text}
+function toast(text,err){const t=h("div",{class:"toast"+(err?" err":"")},text);$("toasts").append(t);setTimeout(()=>t.remove(),err?6000:3000)}
+function hex(n){return "#"+(n>>>0).toString(16).padStart(6,"0")}
+function rgbOf(s,fb){if(!s)return fb;let t=String(s).replace("#","");if(t.length===3)t=t.split("").map(c=>c+c).join("");const v=parseInt(t,16);return isNaN(v)||t.length!==6?fb:v}
+// A button that asks for a second click instead of a pop-up (pop-ups don't work in phones' sign-in windows).
+function twoStep(btn,label,again,action){let armed=false,timer;btn.addEventListener("click",async()=>{if(!armed){armed=true;btn.textContent=again;timer=setTimeout(()=>{armed=false;btn.textContent=label},3000);return}
+ clearTimeout(timer);armed=false;btn.textContent=label;await action()});return btn}
+// Switch: an on/off toggle (role=switch).
+function switchEl(on,onchange,label){const b=h("button",{type:"button",class:"switch",role:"switch","aria-checked":String(!!on),"aria-label":label||""});
+ b.addEventListener("click",()=>{const v=b.getAttribute("aria-checked")!=="true";b.setAttribute("aria-checked",String(v));onchange&&onchange(v)});return b}
+function isOn(el){return el.getAttribute("aria-checked")==="true"}
+function wireSwitch(el,onchange){el.addEventListener("click",()=>{const v=!isOn(el);el.setAttribute("aria-checked",String(v));onchange(v)})}
+// Segmented control: one of a few options, all visible.
+function segEl(options,value,onchange,label){const box=h("div",{class:"seg",role:"radiogroup","aria-label":label||""});
+ const btns=options.map(([v,t])=>h("button",{type:"button",role:"radio","aria-checked":String(String(v)===String(value)),onclick:()=>{btns.forEach(b=>b.setAttribute("aria-checked","false"));
+  btns[options.findIndex(o=>o[0]===v)].setAttribute("aria-checked","true");onchange(v)}},t));box.append(...btns);return box}
+
+// ---------- navigation ----------
+const TABS=["now","apps","images","notify","settings","info"],SUBS=["home","display","wifi","maint"];
+function showTab(name,sub){for(const b of $("tabs").querySelectorAll("button"))b.toggleAttribute("aria-current",b.dataset.tab===name),b.dataset.tab===name&&b.setAttribute("aria-current","page");
+ for(const t of TABS){const el=$("tab-"+t);const show=t===name;if(show&&el.classList.contains("hidden")){el.classList.remove("tab");void el.offsetWidth;el.classList.add("tab")}el.classList.toggle("hidden",!show)}
+ if(sub)showSub(sub);if(name==="images")loadFiles();if(name==="now")refreshMirror();history.replaceState(null,"","#"+name+(name==="settings"?":"+curSub:""));window.scrollTo(0,0)}
+let curSub="home";
+function showSub(s){curSub=s;for(const b of $("subtabs").children){b.removeAttribute("aria-current");if(b.dataset.sub===s)b.setAttribute("aria-current","page")}
+ for(const x of SUBS)$("sub-"+x).classList.toggle("hidden",x!==s);if(!$("tab-settings").classList.contains("hidden"))history.replaceState(null,"","#settings:"+s)}
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(b)showTab(b.dataset.tab)};
+$("subtabs").onclick=e=>{const b=e.target.closest("button");if(b)showSub(b.dataset.sub)};
+document.addEventListener("click",e=>{const g=e.target.closest("[data-goto]");if(g){e.preventDefault();const[t,s]=g.dataset.goto.split(":");showTab(t,s)}});
+
+// ---------- pixel renderer (same font, icons and layout maths as the panel) ----------
+class Pix{constructor(){this.d=new Uint32Array(W*H);this.clip=[0,0,W-1,H-1]}
+ clear(){this.d.fill(0)}
+ set(x,y,c){const k=this.clip;if(x<k[0]||x>k[2]||y<k[1]||y>k[3])return;this.d[y*W+x]=c}
+ block(x,y,s,c){for(let j=0;j<s;j++)for(let i=0;i<s;i++)this.set(x+i,y+j,c)}
+ fill(x,y,w,h,c){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)this.set(i,j,c)}
+ rect(x,y,w,h,c){for(let i=x;i<x+w;i++){this.set(i,y,c);this.set(i,y+h-1,c)}for(let j=y;j<y+h;j++){this.set(x,j,c);this.set(x+w-1,j,c)}}
+ glyph(x,base,code,c,s){const g=FONT[code];if(!g)return 0;const[adv,xo,yo,w,h]=g;
+  for(let r=0;r<h;r++){const bits=g[5+r];for(let i=0;i<w;i++)if(bits>>(w-1-i)&1)this.block(x+(xo+i)*s,base+(yo+r)*s,s,c)}return adv*s}
+ text(x,yMid,str,c,s=1){const base=yMid+3*s;for(const ch of latin1(str))x+=this.glyph(x,base,ch,c,s)}
+ icon(name,x,y,s=1){const ic=ICONDATA.icons[name];if(!ic)return false;for(let r=0;r<12;r++)for(let i=0;i<12;i++){const ch=ic[r][i];
+  if(ch!==".")this.block(x+i*s,y+r*s,s,rgbOf(ICONDATA.palette[ch],0))}return true}
+ bitmap(px,w,h,bx,by,bw,bh){let s=Math.min(bw/w,bh/h);if(s>=1)s=Math.floor(s);const dw=Math.max(1,Math.floor(w*s)),dh=Math.max(1,Math.floor(h*s));
+  const ox=bx+((bw-dw)>>1),oy=by+((bh-dh)>>1);for(let y=0;y<dh;y++){const sy=Math.floor(y*h/dh);for(let x=0;x<dw;x++)this.set(ox+x,oy+y,px[sy*w+Math.floor(x*w/dw)])}}
+ // LED look: each pixel a slightly rounded dot, unlit ones faintly visible.
+ draw(cv){const ctx=cv.getContext("2d");const sx=cv.width/W,sy=cv.height/H;ctx.fillStyle="#000";ctx.fillRect(0,0,cv.width,cv.height);
+  const g=Math.max(1,Math.round(sx*0.18));ctx.fillStyle="#0c0c0d";for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!this.d[y*W+x])ctx.fillRect(x*sx+g/2,y*sy+g/2,sx-g,sy-g);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=this.d[y*W+x];if(!c)continue;ctx.fillStyle=hex(c);ctx.fillRect(x*sx+g/2,y*sy+g/2,sx-g,sy-g)}}}
+function latin1(s){const out=[];for(const ch of String(s)){const cp=ch.codePointAt(0);
+ if(cp<256)out.push(cp);else if(cp===0x2018||cp===0x2019)out.push(39);else if(cp===0x201C||cp===0x201D)out.push(34);
+ else if(cp===0x2013||cp===0x2014)out.push(45);else if(cp===0x2026)out.push(46,46,46);else out.push(63)}return out}
+function textWidth(s,size=1){let w=0;for(const c of latin1(s)){const g=FONT[c];if(g)w+=g[0]}return w*size}
+function rgb565to888(v){const r=(v>>11)&31,g=(v>>5)&63,b=v&31;return((r<<3|r>>2)<<16)|((g<<2|g>>4)<<8)|(b<<3|b>>2)}
+
+// ---------- templates (mirror of textutil.cpp) ----------
+function tokens(path){const out=[];let cur="";for(const c of path){if(c==="."||c==="["||c==="]"){if(cur)out.push(cur);cur=c==="["?"#":"";continue}cur+=c}
+ if(cur)out.push(cur);return out.map(t=>/^\d+$/.test(t)?"#"+t:t)}
+function lookup(root,path){let v=root;for(const t of tokens(path)){if(v==null)return undefined;v=t[0]==="#"?v[+t.slice(1)]:v[t]}return v}
+function valueText(v,dec){if(v===undefined||v===null)return"-";if(typeof v==="boolean")return v?"yes":"no";
+ if(typeof v==="number"){if(dec>=0)return v.toFixed(dec);if(Number.isInteger(v))return String(v);const r=Math.round(v);if(Math.abs(v-r)<0.005)return String(r);return String(+v.toFixed(2))}
+ if(typeof v==="string")return v;return JSON.stringify(v)}
+function builtin(n){const d=new Date(),p=x=>String(x).padStart(2,"0");
+ if(n==="time")return p(d.getHours())+":"+p(d.getMinutes());if(n==="time12"){const h=d.getHours()%12||12;return h+":"+p(d.getMinutes())+(d.getHours()<12?" AM":" PM")}
+ if(n==="date")return d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}).replace(",","");
+ if(n==="day")return d.toLocaleDateString("en-GB",{weekday:"long"});if(n==="seconds")return p(d.getSeconds());return null}
+function expand(t,data){return String(t||"").replace(/\{\{\s*([^}]*?)\s*\}\}/g,(m,e)=>{let dec=-1;const i=e.lastIndexOf(":");if(i>0){dec=parseInt(e.slice(i+1))||0;e=e.slice(0,i)}
+ const b=builtin(e);return b!==null?b:valueText(lookup(data,e),dec)})}
+
+// ---------- live mirror and status ----------
+const mirror=new Pix();
+async function refreshMirror(){if($("tab-now").classList.contains("hidden")||document.hidden)return;
+ try{const r=await fetch("/api/frame",{cache:"no-store"});if(!r.ok)return;const b=new Uint16Array(await r.arrayBuffer());
+ for(let i=0;i<W*H;i++)mirror.d[i]=b[i]?rgb565to888(b[i]):0;mirror.draw($("mirror"))}catch(e){}}
+$("nextBtn").onclick=async()=>{await api("/api/next",{method:"POST"});setTimeout(refreshMirror,200)};
+function size(b){return b>=1048576?(b/1048576).toFixed(1)+" MB":Math.round(b/1024)+" KB"}
+function meter(id,label,used,total){let m=$(id);
+ if(!m){m=h("div",{class:"meter",id},h("div",{class:"m-top"},h("span",{class:"m-label"},label),h("span",{class:"m-val"})),
+  h("div",{class:"bar",role:"img"},h("i")));$("meters").append(m)}
+ const pct=total?Math.min(100,used/total*100):0;
+ m.querySelector(".bar i").style.width=pct+"%";m.querySelector(".bar").setAttribute("aria-label",label+": "+Math.round(pct)+"% used");
+ m.querySelector(".m-val").textContent=size(used)+" of "+size(total)}
+function kv(k,v){return h("div",{},h("dt",{},k),h("dd",{},String(v)))}
+async function status(){try{STATUS=await api("/api/status")}catch(e){return}
+ const s=STATUS;$("showing").textContent=s.showing;
+ $("setupNote").hidden=!s.setup;
+ const up=s.uptime;
+ if(s.heapTotal)meter("mMem","Memory",s.heapTotal-s.heap+(s.psramTotal-s.psram),s.heapTotal+s.psramTotal);
+ meter("mFs","Storage",s.fsUsed,s.fsTotal);
+ $("status").replaceChildren(kv("Network",s.setup?"Setup hotspot":s.ssid+" · "+s.rssi+" dBm"),kv("Address",s.ip),
+  kv("Uptime",Math.floor(up/86400)+"d "+Math.floor(up%86400/3600)+"h "+Math.floor(up%3600/60)+"m"),
+
+  kv("Airline logos",s.logos),kv("Brightness",s.brightness),kv("Version",s.version));
+ for(const el of document.querySelectorAll("#appList .row")){const live=el.dataset.id===s.current;el.querySelector(".livepill").classList.toggle("hidden",!live)}}
+
+// ---------- config load / save ----------
+let dlg=null;  // the open dialog, if any
+async function loadConfig(){CFG=await api("/api/config");SAVED=JSON.stringify(CFG);renderApps();renderSystem();dirty()}
+function isDirty(){return CFG&&JSON.stringify(CFG)!==SAVED}
+function dirty(){$("saveBar").classList.toggle("hidden",!isDirty()||!!dlg);if(dlg)dlg.update()}
+$("discardBtn").onclick=()=>{CFG=JSON.parse(SAVED);renderApps();renderSystem();dirty()};
+$("saveBtn").onclick=()=>saveConfig();
+async function saveConfig(){try{const j=await postJson("/api/config",CFG);if(!j.ok){toast(j.error,true);return false}
+ await loadConfig();toast("Saved");return true}catch(e){toast(e.message,true);return false}}
+
+// ---------- dialog ----------
+function openDialog({title,description,body,foot,wide,onClose}){closeDialog();
+ const head=h("div",{class:"d-head"},h("div",{},h("h2",{},title),description?h("p",{},description):null),
+  h("button",{class:"btn ghost icon sm","aria-label":"Close",onclick:()=>closeDialog()},svg(IC.x)));
+ const footEl=h("div",{class:"d-foot"});
+ const box=h("div",{class:"dialog"+(wide?" wide":""),role:"dialog","aria-modal":"true",tabindex:"-1"},head,h("div",{class:"d-body"},body),footEl);
+ const wrap=h("div",{class:"wrap",onpointerdown:e=>{if(e.target===wrap)closeDialog()}},box);
+ const ov=h("div",{class:"overlay"},h("div",{class:"scrim"}),wrap);document.body.append(ov);document.body.style.overflow="hidden";
+ dlg={el:ov,onClose,update:()=>footEl.replaceChildren(...foot())};dlg.update();box.focus({preventScroll:true});$("saveBar").classList.add("hidden")}
+function closeDialog(){if(!dlg)return;const d=dlg;dlg=null;d.el.remove();document.body.style.overflow="";d.onClose&&d.onClose();dirty()}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&dlg)closeDialog()});
+
+// ---------- apps ----------
+const TYPES={clock:"Clock",weather:"Weather",text:"Text",flights:"Flights",spotify:"Spotify",image:"Image",custom:"Custom"};
+const DESCR={clock:"Big pixel digits, with the date if you like.",weather:"Now and the next three days, from Open-Meteo.",text:"Your own message. Long lines scroll.",
+ flights:"Aircraft near home, or one flight you're following.",spotify:"What's playing, with album art.",image:"A picture or animated GIF you've uploaded.",custom:"Your own layout, filled from any JSON web address."};
+const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const DEFAULTS={
+ clock:{format24:true,seconds:false,date:true,colour:"#E0E0E0",dateColour:"#606060",blink:false},
+ weather:{label:"",units:""},
+ text:{text:"Hello!",size:2,align:"center",colour:"#E0E0E0",background:"#000000",icon:"",speed:25},
+ flights:{mode:"radar",callsign:"",radius:25,rotate:10,interrupt:false,interruptNm:3,skipEmpty:false},
+ spotify:{clientId:"",clientSecret:"",refreshToken:"",onlyPlaying:true,interruptOnChange:false},
+ image:{file:"",caption:"",captionColour:"#E0E0E0",background:"#000000"},
+ custom:{url:"",headerName:"",headerValue:"",refresh:60,elements:[{type:"text",x:4,y:4,size:1,colour:"#E0E0E0",text:"{{time}}",align:"left",w:0}]}};
+function newId(){return "a"+Math.random().toString(36).slice(2,8)}
+function newApp(type,extra){const a={id:newId(),type,name:TYPES[type],enabled:true,duration:type==="flights"?30:10,days:127,from:"",to:"",options:JSON.parse(JSON.stringify(DEFAULTS[type]))};
+ Object.assign(a.options,extra||{});CFG.apps.push(a);renderApps();dirty();editApp(a.id,true)}
+$("addBtn").onclick=()=>newApp($("addType").value);
+function summary(a){const o=a.options||{};switch(a.type){
+ case"flights":return o.mode==="flight"?"Following "+(o.callsign||"?"):"Radar, "+o.radius+"nm"+(o.interrupt?", cuts in within "+o.interruptNm+"nm":"");
+ case"clock":return(o.format24?"24-hour":"12-hour")+(o.seconds?", seconds":"")+(o.date?", date":"");
+ case"text":return String(o.text||"").replace(/\n/g," / ");case"weather":return o.label||"Home location";
+ case"spotify":return o.refreshToken?"Connected"+(o.onlyPlaying?", only while playing":""):"Not connected yet";
+ case"image":return o.file||"No picture chosen";case"custom":return(o.url?o.url.replace(/^https?:\/\//,"").slice(0,40):"No data source")+" · "+(o.elements||[]).length+" elements"}return""}
+function sched(a){let s=[];if((a.days??127)!==127)s.push(DAYS.filter((d,i)=>a.days>>i&1).join(" "));if(a.from&&a.to)s.push(a.from+"–"+a.to);return s.join(", ")}
+function renderApps(){const list=$("appList");
+ if(!CFG.apps.length)return list.replaceChildren(h("div",{class:"empty"},"No apps yet. Add one above."));
+ list.replaceChildren(...CFG.apps.map((a,i)=>h("div",{class:"row"+(a.enabled===false?" off":""),"data-id":a.id},
+  h("div",{class:"order"},h("button",{class:"btn ghost",title:"Move up","aria-label":"Move up",disabled:i===0,onclick:()=>move(i,-1)},svg(IC.up)),
+   h("button",{class:"btn ghost",title:"Move down","aria-label":"Move down",disabled:i===CFG.apps.length-1,onclick:()=>move(i,1)},svg(IC.down))),
+  h("div",{class:"info",onclick:()=>editApp(a.id)},h("div",{class:"name"},h("span",{},a.name||TYPES[a.type]),h("span",{class:"pill success livepill"+(STATUS.current===a.id?"":" hidden")},"On screen")),
+   h("div",{class:"meta"},h("span",{class:"sum"},[summary(a),a.duration+"s",sched(a)].filter(Boolean).join(" · ")))),
+  switchEl(a.enabled!==false,v=>{a.enabled=v;renderApps();dirty()},"On or off"),
+  h("button",{class:"btn outline sm",onclick:()=>editApp(a.id)},"Edit"))))}
+function move(i,d){const a=CFG.apps.splice(i,1)[0];CFG.apps.splice(i+d,0,a);renderApps();dirty()}
+
+// Field builders bound to an object key.
+function F(label,control,hint,opt){return h("div",{class:"field"},h("label",{},label,opt?h("span",{class:"opt"},"Optional"):null),control,hint?h("p",{class:"hint"},hint):null)}
+function fText(o,k,label,attrs={},hint){return F(label,h("input",Object.assign({value:o[k]??"",oninput:e=>{o[k]=e.target.value;dirty()}},attrs)),hint,attrs.optional)}
+function fNum(o,k,label,attrs={},hint){return F(label,h("input",Object.assign({type:"number",value:o[k]??"",oninput:e=>{o[k]=e.target.value===""?"":+e.target.value;dirty()}},attrs)),hint)}
+function fSwitch(o,k,label,hint,after){return h("div",{class:"sw-row"},h("div",{},h("span",{class:"lbl"},label),hint?h("p",{class:"hint"},hint):null),
+ switchEl(!!o[k],v=>{o[k]=v;dirty();after&&after()},label))}
+function fColour(o,k,label){return F(label,h("input",{type:"color",value:hex(rgbOf(o[k],0xE0E0E0)),oninput:e=>{o[k]=e.target.value.toUpperCase();dirty()}}))}
+function conv(v,old){return v==="true"?true:v==="false"?false:/^-?\d+$/.test(v)&&(typeof old==="number"||old===undefined)?+v:v}
+function fSelect(o,k,label,opts,after,hint){return F(label,h("select",{onchange:e=>{o[k]=conv(e.target.value,o[k]);dirty();after&&after()}},
+ opts.map(([v,t])=>h("option",{value:v,selected:String(o[k]??"")===String(v)},t))),hint)}
+function fSeg(o,k,label,opts,after,hint){return F(label,segEl(opts,o[k]??"",v=>{o[k]=conv(String(v),o[k]);dirty();after&&after()},label),hint)}
+function fSecret(o,k,label){return F(label,h("input",{type:"password",autocomplete:"new-password",value:o[k]||"",placeholder:o[k]===MASK?"Saved":"",
+ onfocus:e=>{if(e.target.value===MASK)e.target.value=""},onblur:e=>{if(e.target.value===""&&o[k]===MASK)e.target.value=MASK},oninput:e=>{o[k]=e.target.value;dirty()}}))}
+const iconOpts=()=>[["","None"],...Object.keys(ICONDATA.icons).map(n=>[n,n])];
+const sec=(title,hint,...kids)=>h("div",{class:"sec"},h("div",{class:"sec-head"},h("h2",{},title),hint?h("p",{},hint):null),h("div",{class:"stack"},kids));
+
+function editApp(id,isNew){const a=CFG.apps.find(x=>x.id===id);if(!a)return;const o=a.options=a.options||{};
+ const specific=h("div",{});const rerender=()=>specific.replaceChildren(...appFields(a,o,rerender));rerender();
+ const days=h("div",{class:"days"},DAYS.map((d,b)=>{const btn=h("button",{type:"button","aria-pressed":String(!!((a.days??127)>>b&1))},d);
+  btn.onclick=()=>{a.days=((a.days??127)^(1<<b));btn.setAttribute("aria-pressed",String(!!(a.days>>b&1)));dirty()};return btn}));
+ const body=h("div",{},specific,
+  sec("When to show","How long it stays on screen, and when it's in the playlist.",
+   h("div",{class:"grid"},fText(a,"name","Name"),fNum(a,"duration","Seconds on screen",{min:2,max:3600})),
+   F("Days",days),h("div",{class:"grid"},fText(a,"from","Only from",{type:"time"},null),fText(a,"to","Until",{type:"time"}))));
+ const removeBtn=twoStep(h("button",{class:"btn danger"},"Remove"),"Remove","Click again to remove",async()=>{CFG.apps.splice(CFG.apps.indexOf(a),1);closeDialog();renderApps();dirty()});
+ const showBtn=h("button",{class:"btn outline",onclick:async()=>{if(isDirty()&&!(await saveConfig()))return;await api("/api/show?id="+encodeURIComponent(a.id),{method:"POST"});closeDialog();showTab("now");setTimeout(refreshMirror,300)}},svg(IC.play),"Show on panel");
+ openDialog({title:(isNew?"New ":"")+TYPES[a.type]+(a.name&&a.name!==TYPES[a.type]?": "+a.name:""),description:DESCR[a.type],body,wide:a.type==="custom",
+  onClose:()=>renderApps(),
+  foot:()=>[removeBtn,h("div",{class:"grow"}),showBtn,isDirty()?h("button",{class:"btn",onclick:async()=>{if(await saveConfig())closeDialog()}},"Save"):h("button",{class:"btn outline",onclick:()=>closeDialog()},"Done")]})}
+
+function appFields(a,o,rerender){switch(a.type){
+ case"clock":return[sec("Look",null,h("div",{class:"grid"},fColour(o,"colour","Time colour"),fColour(o,"dateColour","Date colour"))),
+  sec("Show",null,fSwitch(o,"format24","24-hour clock"),fSwitch(o,"seconds","Seconds"),fSwitch(o,"date","Date","Under the time."),fSwitch(o,"blink","Blink the colon"))];
+ case"weather":return[sec("Weather","Forecasts from Open-Meteo, updated every 10 minutes.",
+  fText(o,"label","Label",{placeholder:"Shows the conditions if empty",optional:true}),
+  fSeg(o,"units","Units",[["","Same as Settings"],["metric","Metric"],["imperial","Imperial"]])),
+  sec("Location","Leave empty to use your home location.",h("div",{class:"grid"},fNum(o,"lat","Latitude",{step:"any",placeholder:"Home"}),fNum(o,"lon","Longitude",{step:"any",placeholder:"Home"})))];
+ case"text":{const pv=h("canvas",{width:768,height:384,class:"mirror"});const draw=()=>{const p=new Pix();const bg=rgbOf(o.background,0);if(bg)p.fill(0,0,W,H,bg);
+  let x0=2;if(o.icon&&p.icon(o.icon,2,(H-24)>>1,2))x0=30;const s=+o.size||2,lines=expand(o.text,null).split("\n"),pitch=8*s+s,n=Math.min(lines.length,Math.max(1,Math.floor((H+s)/pitch)));
+  const top=(H>>1)-((n*pitch-s)>>1)+4*s;for(let k=0;k<n;k++){const tw=textWidth(lines[k],s),bw=W-3-x0+1;let x=x0;
+  if(tw<=bw)x=o.align==="left"?x0:o.align==="right"?W-3-tw+1:x0+((bw-tw)>>1);p.clip=[x0,0,W-3,H-1];p.text(x,top+k*pitch,lines[k],rgbOf(o.colour,0xE0E0E0),s);p.clip=[0,0,W-1,H-1]}p.draw(pv)};
+  const ta=h("textarea",{oninput:e=>{o.text=e.target.value;dirty();draw()}});ta.value=o.text||"";setTimeout(draw);
+  return[sec("Message",null,F("Text",ta,"New lines start new lines. Lines too wide for the panel scroll. {{time}}, {{date}} and {{day}} fill in live."),pv),
+  sec("Look",null,fSeg(o,"size","Size",[[1,"Small"],[2,"Medium"],[3,"Large"],[4,"Huge"]],draw),fSeg(o,"align","Align",[["left","Left"],["center","Centre"],["right","Right"]],draw),
+   h("div",{class:"grid"},fSelect(o,"icon","Icon",iconOpts(),draw),fColour(o,"colour","Colour"),fColour(o,"background","Background"),fNum(o,"speed","Scroll speed (px/s)",{min:5,max:200})))]}
+ case"flights":return[sec("Flights",null,fSeg(o,"mode","Mode",[["radar","Radar: aircraft near home"],["flight","Follow one flight"]],rerender),
+  o.mode==="flight"?fText(o,"callsign","Callsign",{placeholder:"BAW117",maxlength:8},"The flight number as air traffic control uses it, e.g. BAW117 for BA117."):
+  h("div",{class:"grid"},fNum(o,"radius","Radius (nm)",{min:1,max:250}),fNum(o,"rotate","Seconds per aircraft",{min:3,max:120}))),
+  o.mode==="flight"?null:sec("Behaviour",null,fSwitch(o,"interrupt","Cut in when a plane comes close","Shows it straight away, whatever else is on.",rerender),
+   o.interrupt?fNum(o,"interruptNm","Within (nm)",{min:0.5,max:50,step:0.5}):null,fSwitch(o,"skipEmpty","Skip when the sky is empty"))];
+ case"spotify":return spotifyFields(a,o,rerender);
+ case"image":return[sec("Picture",null,fSelect(o,"file","Picture",[["","Choose…"],...FILES.map(f=>[f.name,f.name])],null,
+  h("span",{},"Upload pictures and GIFs in ",h("a",{href:"#",onclick:e=>{e.preventDefault();closeDialog();showTab("images")}},"Images"),".")),
+  h("div",{class:"grid"},fText(o,"caption","Caption",{optional:true}),fColour(o,"captionColour","Caption colour"),fColour(o,"background","Background")))];
+ case"custom":return customFields(a,o,rerender)}return[]}
+
+// ---------- Spotify sign-in ----------
+const SPOTIFY_REDIRECT="http://127.0.0.1:8888/callback";
+function spotifyFields(a,o,rerender){const m=h("span",{class:"msg"});const paste=h("input",{placeholder:"http://127.0.0.1:8888/callback?code=…"});
+ const connected=!!o.refreshToken;
+ return[sec("Your Spotify app",null,h("p",{class:"hint",html:"One-time setup: create an app at <b>developer.spotify.com/dashboard</b>, tick <b>Web API</b>, and add this redirect URI: <code>"+SPOTIFY_REDIRECT+"</code>. Then copy its client ID and secret here."}),
+  h("div",{class:"grid"},fText(o,"clientId","Client ID",{autocomplete:"off"}),fSecret(o,"clientSecret","Client secret"))),
+  sec("Account",connected?null:"Sign in, then paste the address Spotify sends you to.",
+   h("div",{},h("span",{class:"pill "+(connected?"success":"")},connected?"Connected":"Not connected")),
+   h("div",{class:"actions"},h("button",{class:"btn outline",onclick:()=>{if(!o.clientId)return msg(m,"Enter the client ID first.","err");
+    const u="https://accounts.spotify.com/authorize?"+new URLSearchParams({client_id:o.clientId,response_type:"code",redirect_uri:SPOTIFY_REDIRECT,scope:"user-read-currently-playing user-read-playback-state"});
+    window.open(u,"_blank");msg(m,"Approve in the new tab. It then shows an error page; that's expected. Copy its address and paste it below.")}},connected?"Sign in again":"1. Sign in with Spotify")),
+   F("2. Paste the address you were sent to",paste),
+   h("div",{class:"actions"},h("button",{class:"btn",onclick:async()=>{let code=null;try{code=new URL(paste.value.trim(),location.href).searchParams.get("code")}catch(e){}if(!code)return msg(m,"That address has no code in it.","err");
+    msg(m,"Connecting…");try{if(isDirty()){const s=await postJson("/api/config",CFG);if(!s.ok)return msg(m,s.error,"err")}
+    const j=await postJson("/api/spotify",{id:a.id,clientId:o.clientId,clientSecret:o.clientSecret,code,redirect:SPOTIFY_REDIRECT});
+    if(!j.ok)return msg(m,j.error,"err");await loadConfig();toast("Spotify connected");editApp(a.id)}catch(e){msg(m,e.message,"err")}}},"3. Finish connecting"),m)),
+  sec("Behaviour",null,fSwitch(o,"onlyPlaying","Only while music is playing","Skipped in the playlist otherwise."),fSwitch(o,"interruptOnChange","Cut in when a new song starts"))]}
+
+// ---------- custom layout builder ----------
+let SAMPLE={},SAMPLE_FOR=null,selEl=0;
+const EL_DEFAULTS={text:{type:"text",x:4,y:4,w:0,size:1,colour:"#E0E0E0",align:"left",text:"Text"},icon:{type:"icon",x:4,y:4,size:1,text:"sun"},
+ bar:{type:"bar",x:4,y:56,w:120,h:3,colour:"#9AD8B2",track:"#202020",text:"50",min:0,max:100},rect:{type:"rect",x:0,y:0,w:128,h:12,colour:"#202020",fill:true},
+ image:{type:"image",x:0,y:0,w:32,h:32,text:""}};
+const imgCache={};
+async function simPixels(name){if(imgCache[name])return imgCache[name];const r=await fetch("/img/"+encodeURIComponent(name));if(!r.ok)return null;
+ const b=new DataView(await r.arrayBuffer());if(b.byteLength<8||b.getUint32(0)!==0x53494D47)return null;const w=b.getUint16(4,true),hh=b.getUint16(6,true);const px=new Uint32Array(w*hh);
+ for(let i=0;i<w*hh;i++){const v=b.getUint16(8+i*2,true);px[i]=v?rgb565to888(v):0}return imgCache[name]={w,h:hh,px}}
+function renderLayout(p,o,data){p.clear();for(const e of o.elements||[]){const c=rgbOf(e.colour,0xE0E0E0),s=+e.size||1;switch(e.type){
+ case"text":{const str=expand(e.text,data),x1=e.w>0?e.x+e.w-1:W-1,bw=x1-e.x+1,tw=textWidth(str,s);let x=e.x;
+  if(tw<=bw)x=e.align==="center"?e.x+((bw-tw)>>1):e.align==="right"?x1-tw+1:e.x;p.clip=[Math.max(0,e.x),0,Math.min(W-1,x1),H-1];p.text(x,e.y+4*s,str,c,s);p.clip=[0,0,W-1,H-1];break}
+ case"icon":p.icon(expand(e.text,data),e.x,e.y,s);break;
+ case"rect":if(e.fill!==false)p.fill(e.x,e.y,e.w,e.h,c);else p.rect(e.x,e.y,e.w,e.h,c);break;
+ case"bar":{const v=parseFloat(expand(e.text,data))||0,lo=+e.min||0,hi=e.max===undefined?100:+e.max;let f=hi!==lo?(v-lo)/(hi-lo):0;f=Math.max(0,Math.min(1,f));
+  const tr=rgbOf(e.track,0x202020);if(e.h>e.w){p.fill(e.x,e.y,e.w,e.h,tr);const fh=Math.round(e.h*f);p.fill(e.x,e.y+e.h-fh,e.w,fh,c)}
+  else{p.fill(e.x,e.y,e.w,Math.max(1,e.h),tr);const fw=Math.round(e.w*f);if(fw>0)p.fill(e.x,e.y,fw,Math.max(1,e.h),c)}break}
+ case"image":{const im=imgCache[(e.text||"").replace(/^\/img\//,"")];if(im)p.bitmap(im.px,im.w,im.h,e.x,e.y,e.w||im.w,e.h||im.h);else p.rect(e.x,e.y,e.w||16,e.h||16,0x404040);break}}}}
+function elBounds(e,data){const s=+e.size||1;switch(e.type){case"text":{const w=e.w>0?e.w:Math.min(W-e.x,textWidth(expand(e.text,data),s)||10);return[e.x,e.y,w,8*s]}
+ case"icon":return[e.x,e.y,12*s,12*s];default:return[e.x,e.y,e.w||16,Math.max(1,e.h||16)]}}
+function elLabel(e){return{text:"Text · "+e.text,icon:"Icon · "+e.text,bar:"Bar · "+e.text,rect:"Box",image:"Image · "+(e.text||"none")}[e.type]}
+function customFields(a,o,rerender){o.elements=o.elements||[];if(selEl>=o.elements.length)selEl=o.elements.length-1;if(selEl<0)selEl=0;
+ const cv=h("canvas",{width:768,height:384});const pix=new Pix();const tree=h("div",{class:"tree"});const fm=h("span",{class:"msg"});
+ const props=h("div",{class:"stack"});const els=h("div",{class:"els"});
+ function data(){return SAMPLE_FOR===a.id?SAMPLE:null}
+ function draw(){renderLayout(pix,o,data());pix.draw(cv);const e=o.elements[selEl];if(e){const[x,y,w,hh]=elBounds(e,data());const ctx=cv.getContext("2d"),k=cv.width/W;
+  ctx.strokeStyle="#b8e6c8";ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(x*k-1,y*k-1,w*k+2,hh*k+2);ctx.setLineDash([])}}
+ function listEls(){if(!o.elements.length)return els.replaceChildren(h("div",{class:"empty",style:"padding:16px"},"No elements yet."));
+  els.replaceChildren(...o.elements.map((e,i)=>h("div",{class:"el"+(i===selEl?" sel":""),onclick:()=>{selEl=i;listEls();showProps();draw()}},
+  h("span",{},elLabel(e)),h("button",{class:"btn ghost icon sm",title:"Move back","aria-label":"Move back",disabled:i===0,onclick:ev=>{ev.stopPropagation();o.elements.splice(i-1,0,o.elements.splice(i,1)[0]);selEl=i-1;up();showProps()}},svg(IC.up)),
+  h("button",{class:"btn ghost icon sm",title:"Delete","aria-label":"Delete",onclick:ev=>{ev.stopPropagation();o.elements.splice(i,1);selEl=Math.max(0,selEl-1);up();showProps()}},svg(IC.trash)))))}
+ function up(){dirty();listEls();draw()}
+ const num=(e,k,label,attrs={})=>F(label,h("input",Object.assign({type:"number",value:e[k]??0,oninput:ev=>{e[k]=+ev.target.value||0;up()}},attrs)));
+ const txt=(e,k,label,attrs={})=>F(label,h("input",Object.assign({value:e[k]??"",oninput:ev=>{e[k]=ev.target.value;up()}},attrs)));
+ const col=(e,k,label)=>F(label,h("input",{type:"color",value:hex(rgbOf(e[k],0xE0E0E0)),oninput:ev=>{e[k]=ev.target.value.toUpperCase();up()}}));
+ const seg=(e,k,label,opts)=>F(label,segEl(opts,e[k],v=>{e[k]=conv(String(v),e[k]);up()},label));
+ const sel=(e,k,label,opts)=>F(label,h("select",{onchange:ev=>{e[k]=conv(ev.target.value,e[k]);up()}},opts.map(([v,t])=>h("option",{value:v,selected:String(e[k])===String(v)},t))));
+ function showProps(){const e=o.elements[selEl];if(!e)return props.replaceChildren(h("p",{class:"hint"},"Add an element to start."));const f=[];
+  f.push(h("div",{class:"grid"},num(e,"x","X",{min:-64,max:127}),num(e,"y","Y",{min:-32,max:63}),
+   e.type==="text"?num(e,"w","Width (0 = to the edge)",{min:0,max:128}):e.type==="icon"?null:num(e,"w","Width",{min:1,max:128}),
+   e.type==="text"||e.type==="icon"?null:num(e,"h","Height",{min:1,max:64})));
+  if(e.type==="text")f.push(txt(e,"text","Text"),seg(e,"size","Size",[[1,"1"],[2,"2"],[3,"3"],[4,"4"]]),seg(e,"align","Align",[["left","Left"],["center","Centre"],["right","Right"]]),col(e,"colour","Colour"));
+  if(e.type==="icon")f.push(seg(e,"size","Scale",[[1,"1×"],[2,"2×"],[3,"3×"]]),txt(e,"text","Icon name, or {{path}} giving one"),iconPicker(n=>{e.text=n;showProps();up()}));
+  if(e.type==="bar")f.push(txt(e,"text","Value: a number or {{path}}"),h("div",{class:"grid"},num(e,"min","Empty at"),num(e,"max","Full at"),col(e,"colour","Colour"),col(e,"track","Track")));
+  if(e.type==="rect")f.push(seg(e,"fill","Style",[[true,"Filled"],[false,"Outline"]]),col(e,"colour","Colour"));
+  if(e.type==="image")f.push(sel(e,"text","Picture (stills only)",[["","Choose…"],...FILES.filter(x=>x.name.endsWith(".sim")).map(x=>[x.name,x.name])]));
+  props.replaceChildren(...f);if(e.type==="image"&&e.text)simPixels(e.text.replace(/^\/img\//,"")).then(draw)}
+ let drag=null;const at=ev=>{const r=cv.getBoundingClientRect();return[Math.floor((ev.clientX-r.left)/r.width*W),Math.floor((ev.clientY-r.top)/r.height*H)]};
+ cv.onpointerdown=ev=>{const[x,y]=at(ev);for(let i=o.elements.length-1;i>=0;i--){const[bx,by,bw,bh]=elBounds(o.elements[i],data());
+  if(x>=bx&&x<bx+bw&&y>=by&&y<by+bh){selEl=i;drag={dx:x-o.elements[i].x,dy:y-o.elements[i].y};cv.setPointerCapture(ev.pointerId);listEls();showProps();draw();return}}};
+ cv.onpointermove=ev=>{if(!drag)return;const[x,y]=at(ev);const e=o.elements[selEl];const nx=x-drag.dx,ny=y-drag.dy;if(nx!==e.x||ny!==e.y){e.x=nx;e.y=ny;draw()}};
+ cv.onpointerup=()=>{if(drag){drag=null;dirty();showProps()}};
+ function showTree(v,path,depth){if(v!==null&&typeof v==="object"){const ent=Array.isArray(v)?v.slice(0,20).map((x,i)=>[i,x]):Object.entries(v).slice(0,80);
+  return h("div",{style:depth?"margin-left:14px":""},ent.map(([k,x])=>{const p=Array.isArray(v)?path+"["+k+"]":(path?path+".":"")+k;
+   return x!==null&&typeof x==="object"?h("div",{},h("span",{class:"k"},k+":"),showTree(x,p,depth+1)):
+    h("div",{},h("span",{class:"k"},k+": "),h("span",{class:"leaf",title:"Use {{"+p+"}}",onclick:()=>usePath(p)},JSON.stringify(x)))}))}return h("div",{},JSON.stringify(v))}
+ function usePath(p){let e=o.elements[selEl];if(!e||!["text","bar","icon"].includes(e.type)){e=Object.assign({},EL_DEFAULTS.text,{y:Math.min(56,4+o.elements.length*10)});o.elements.push(e);selEl=o.elements.length-1}
+  e.text=e.type==="text"?((e.text&&e.text!=="Text"?e.text+" ":"")+"{{"+p+"}}"):"{{"+p+"}}";up();showProps()}
+ async function fetchSample(){msg(fm,"Fetching…");try{const j=await postJson("/api/fetch",{url:o.url,headerName:o.headerName,headerValue:o.headerValue,id:a.id});
+  if(!j.body&&j.status<=0)return msg(fm,"No answer from that address.","err");let parsed;try{parsed=JSON.parse(j.body)}catch(e){return msg(fm,"HTTP "+j.status+": not JSON"+(j.truncated?" (or too large to preview)":""),"err")}
+  SAMPLE=parsed;SAMPLE_FOR=a.id;msg(fm,"HTTP "+j.status+". Click a value to place it.","ok");tree.replaceChildren(showTree(parsed,"",0));draw()}catch(e){msg(fm,e.message,"err")}}
+ if(SAMPLE_FOR===a.id)tree.replaceChildren(showTree(SAMPLE,"",0));else tree.replaceChildren(h("span",{class:"k"},"Fetch to see the data here, then click a value to place it."));
+ setTimeout(()=>{listEls();showProps();draw()});
+ return[sec("Data","Optional. Fill the layout from any JSON web address with {{path}}, e.g. {{main.temp:1}} for a number with 1 decimal. {{time}} and {{date}} work without one.",
+  fText(o,"url","Address",{placeholder:"https://api.example.com/data.json",optional:true}),
+  h("div",{class:"grid"},fText(o,"headerName","Header name",{placeholder:"Authorization",optional:true}),fSecret(o,"headerValue","Header value"),fNum(o,"refresh","Refresh every (s)",{min:5})),
+  h("div",{class:"actions"},h("button",{class:"btn outline",onclick:fetchSample},"Fetch data"),fm),tree),
+  sec("Layout","Drag elements to move them. Text too wide for its box scrolls on the panel.",
+   h("div",{class:"builder"},cv),
+   h("div",{class:"actions"},["text","icon","bar","rect","image"].map(t=>h("button",{class:"btn outline sm",onclick:()=>{o.elements.push(JSON.parse(JSON.stringify(EL_DEFAULTS[t])));selEl=o.elements.length-1;up();showProps()}},svg(IC.plus),{text:"Text",icon:"Icon",bar:"Bar",rect:"Box",image:"Image"}[t]))),
+   els),
+  sec("Selected element",null,props)]}
+function iconPicker(pick){return h("div",{class:"icons"},Object.keys(ICONDATA.icons).map(n=>{const c=h("canvas",{width:12,height:12,title:n,onclick:()=>pick(n)});
+ const ctx=c.getContext("2d");ICONDATA.icons[n].forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch!=="."){ctx.fillStyle=ICONDATA.palette[ch];ctx.fillRect(x,y,1,1)}}));return c}))}
+
+// ---------- images ----------
+async function loadFiles(){try{const j=await api("/api/files");FILES=j.files.sort((a,b)=>a.name.localeCompare(b.name));
+ $("fsInfo").textContent=Math.round(j.used/1024)+" KB used of "+Math.round(j.total/1024)+" KB, airline logos included.";
+ $("fileList").replaceChildren(...(FILES.length?FILES.map(fileCard):[h("div",{class:"empty",style:"grid-column:1/-1"},"No pictures yet.")]))}catch(e){}}
+function fileCard(f){const pic=h("div",{class:"pic"});
+ if(f.name.endsWith(".gif"))pic.append(h("img",{src:"/img/"+encodeURIComponent(f.name),alt:""}));
+ else simPixels(f.name).then(im=>{if(!im)return;const c=h("canvas",{width:im.w,height:im.h});const ctx=c.getContext("2d"),d=ctx.createImageData(im.w,im.h);
+  im.px.forEach((v,i)=>{d.data[i*4]=v>>16;d.data[i*4+1]=v>>8&255;d.data[i*4+2]=v&255;d.data[i*4+3]=255});ctx.putImageData(d,0,0);pic.append(c)});
+ const del=twoStep(h("button",{class:"btn danger sm"},"Delete"),"Delete","Sure?",async()=>{await api("/api/files/delete?name="+encodeURIComponent(f.name),{method:"POST"});delete imgCache[f.name];loadFiles()});
+ return h("div",{class:"file"},pic,h("div",{class:"fi"},h("b",{title:f.name},f.name),h("span",{class:"hint"},Math.round(f.size/1024)+" KB"),
+  h("div",{class:"actions"},h("button",{class:"btn outline sm",onclick:()=>{showTab("apps");newApp("image",{file:f.name})}},"Add to playlist"),del)))}
+function loadImage(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{URL.revokeObjectURL(u);res(im)};im.onerror=()=>rej(new Error("Can't read "+file.name));im.src=u})}
+async function toSim(file,fill){const im=await loadImage(file);let w=im.naturalWidth,hh=im.naturalHeight;
+ const s=fill?Math.max(W/w,H/hh):Math.min(W/w,H/hh);let dw=Math.max(1,Math.round(w*s)),dh=Math.max(1,Math.round(hh*s));
+ if(!fill&&w<=W&&hh<=H){dw=w;dh=hh}  // small pictures keep their size; the panel scales them up crisply
+ const cw=fill?W:dw,ch=fill?H:dh;
+ const c=document.createElement("canvas");c.width=cw;c.height=ch;const ctx=c.getContext("2d");ctx.imageSmoothingQuality="high";
+ ctx.drawImage(im,(cw-dw)/2,(ch-dh)/2,dw,dh);const d=ctx.getImageData(0,0,cw,ch).data;const buf=new DataView(new ArrayBuffer(8+cw*ch*2));
+ buf.setUint32(0,0x53494D47);buf.setUint16(4,cw,true);buf.setUint16(6,ch,true);
+ for(let i=0;i<cw*ch;i++){const a=d[i*4+3]/255,r=d[i*4]*a,g=d[i*4+1]*a,b=d[i*4+2]*a;buf.setUint16(8+i*2,((r&0xF8)<<8)|((g&0xFC)<<3)|(b>>3),true)}
+ return new Blob([buf.buffer])}
+function uploadForm(path,fd,onProgress){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open("POST",path);
+ x.upload.onprogress=e=>{if(e.lengthComputable&&onProgress)onProgress(e.loaded/e.total)};
+ x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}x.status===200?res(j):rej(new Error(j.error||x.responseText||("HTTP "+x.status)))};
+ x.onerror=()=>rej(new Error("Upload failed"));x.send(fd)})}
+$("imgUp").onclick=async()=>{const files=[...$("imgFiles").files],m=$("imgMsg");if(!files.length)return msg(m,"Choose some pictures first.","err");
+ for(const f of files){try{msg(m,"Uploading "+f.name+"…");const fd=new FormData();
+  if(/\.gif$/i.test(f.name)){const im=await loadImage(f);if(im.naturalWidth>256||im.naturalHeight>256)throw new Error(f.name+" is "+im.naturalWidth+"×"+im.naturalHeight+"; GIFs can be at most 256 pixels a side");
+   fd.append("file",f,f.name.replace(/[^A-Za-z0-9._-]/g,"_"))}
+  else fd.append("file",await toSim(f,isOn($("imgFill"))),f.name.replace(/\.[^.]*$/,"").replace(/[^A-Za-z0-9._-]/g,"_")+".sim");
+  await uploadForm("/api/files",fd)}catch(e){return msg(m,e.message,"err")}}
+ msg(m,"");toast("Uploaded "+files.length+" file"+(files.length>1?"s":""));$("imgFiles").value="";loadFiles()};
+$("imgFill").addEventListener("click",()=>$("imgFill").setAttribute("aria-checked",String(!isOn($("imgFill")))));
+
+// ---------- notify ----------
+$("nIcon").replaceChildren(...iconOpts().map(([v,t])=>h("option",{value:v,selected:v==="bell"},t)));
+$("nSend").onclick=async()=>{const m=$("nMsg");try{const j=await postJson("/api/notify",{title:$("nTitle").value,text:$("nText").value,icon:$("nIcon").value,colour:$("nColour").value,duration:+$("nDur").value});
+ if(j.ok){msg(m,"");toast("Sent to the panel")}else msg(m,j.error,"err")}catch(e){msg(m,e.message,"err")}};
+function examples(){const host=location.host||"soko.local";
+ $("curlEx").textContent='curl -X POST http://'+host+'/api/notify \\\n  -H "Content-Type: application/json" \\\n  -d \'{"title":"Doorbell","text":"Someone is at the door","icon":"bell","colour":"#E0A000"}\'';
+ $("haEx").textContent='# configuration.yaml\nrest_command:\n  soko_notify:\n    url: http://'+host+'/api/notify\n    method: POST\n    content_type: application/json\n    payload: \'{"title":"{{ title }}","text":"{{ message }}","icon":"{{ icon | default(\\\'bell\\\') }}"}\'\n\n# in an automation:\naction: rest_command.soko_notify\ndata:\n  title: Washing machine\n  message: Finished!\n  icon: check'}
+
+// ---------- system settings ----------
+const ZONES=[["UTC","GMT0"],["Europe/London","GMT0BST,M3.5.0/1,M10.5.0"],["Europe/Dublin","IST-1GMT0,M10.5.0,M3.5.0/1"],["Europe/Lisbon","WET0WEST,M3.5.0/1,M10.5.0"],
+ ["Europe/Amsterdam","CET-1CEST,M3.5.0,M10.5.0/3"],["Europe/Berlin","CET-1CEST,M3.5.0,M10.5.0/3"],["Europe/Brussels","CET-1CEST,M3.5.0,M10.5.0/3"],["Europe/Paris","CET-1CEST,M3.5.0,M10.5.0/3"],
+ ["Europe/Madrid","CET-1CEST,M3.5.0,M10.5.0/3"],["Europe/Rome","CET-1CEST,M3.5.0,M10.5.0/3"],["Europe/Zurich","CET-1CEST,M3.5.0,M10.5.0/3"],["Europe/Vienna","CET-1CEST,M3.5.0,M10.5.0/3"],
+ ["Europe/Stockholm","CET-1CEST,M3.5.0,M10.5.0/3"],["Europe/Oslo","CET-1CEST,M3.5.0,M10.5.0/3"],["Europe/Copenhagen","CET-1CEST,M3.5.0,M10.5.0/3"],["Europe/Warsaw","CET-1CEST,M3.5.0,M10.5.0/3"],
+ ["Europe/Prague","CET-1CEST,M3.5.0,M10.5.0/3"],["Europe/Budapest","CET-1CEST,M3.5.0,M10.5.0/3"],["Europe/Belgrade","CET-1CEST,M3.5.0,M10.5.0/3"],["Europe/Zagreb","CET-1CEST,M3.5.0,M10.5.0/3"],
+ ["Europe/Athens","EET-2EEST,M3.5.0/3,M10.5.0/4"],["Europe/Helsinki","EET-2EEST,M3.5.0/3,M10.5.0/4"],
+ ["Europe/Kyiv","EET-2EEST,M3.5.0/3,M10.5.0/4"],["Europe/Bucharest","EET-2EEST,M3.5.0/3,M10.5.0/4"],["Europe/Istanbul","<+03>-3"],["Europe/Moscow","MSK-3"],
+ ["Africa/Lagos","WAT-1"],["Africa/Johannesburg","SAST-2"],["Africa/Nairobi","EAT-3"],["Asia/Dubai","<+04>-4"],["Asia/Karachi","PKT-5"],["Asia/Kolkata","IST-5:30"],
+ ["Asia/Bangkok","<+07>-7"],["Asia/Jakarta","WIB-7"],["Asia/Singapore","<+08>-8"],["Asia/Hong_Kong","HKT-8"],["Asia/Shanghai","CST-8"],["Asia/Manila","PST-8"],["Asia/Tokyo","JST-9"],["Asia/Seoul","KST-9"],
+ ["Australia/Perth","AWST-8"],["Australia/Adelaide","ACST-9:30ACDT,M10.1.0,M4.1.0/3"],["Australia/Darwin","ACST-9:30"],["Australia/Brisbane","AEST-10"],["Australia/Sydney","AEST-10AEDT,M10.1.0,M4.1.0/3"],
+ ["Australia/Melbourne","AEST-10AEDT,M10.1.0,M4.1.0/3"],["Pacific/Auckland","NZST-12NZDT,M9.5.0,M4.1.0/3"],["Pacific/Honolulu","HST10"],["America/Anchorage","AKST9AKDT,M3.2.0,M11.1.0"],
+ ["America/Los_Angeles","PST8PDT,M3.2.0,M11.1.0"],["America/Vancouver","PST8PDT,M3.2.0,M11.1.0"],["America/Phoenix","MST7"],["America/Denver","MST7MDT,M3.2.0,M11.1.0"],
+ ["America/Chicago","CST6CDT,M3.2.0,M11.1.0"],["America/Mexico_City","CST6"],["America/New_York","EST5EDT,M3.2.0,M11.1.0"],["America/Toronto","EST5EDT,M3.2.0,M11.1.0"],
+ ["America/Halifax","AST4ADT,M3.2.0,M11.1.0"],["America/St_Johns","NST3:30NDT,M3.2.0,M11.1.0"],["America/Sao_Paulo","<-03>3"],["America/Argentina/Buenos_Aires","<-03>3"]];
+$("tz").replaceChildren(...ZONES.map(([n])=>h("option",{value:n},n.replace(/_/g," "))),h("option",{value:"custom"},"Other (POSIX string)…"));
+function sys(){return CFG.system}
+function renderSystem(){const s=sys();$("lat").value=s.lat||"";$("lon").value=s.lon||"";
+ $("unitsSeg").replaceChildren(segEl([["metric","Metric (°C, km/h)"],["imperial","Imperial (°F, mph)"]],s.units||"metric",v=>{sys().units=v;dirty()},"Units"));
+ const known=ZONES.find(z=>z[0]===s.tzName);$("tz").value=known?s.tzName:"custom";$("tzCustomBox").classList.toggle("hidden",!!known);$("tzCustom").value=s.tz;
+ $("bright").value=s.brightness;$("brightVal").textContent=s.brightness;const n=s.night||{};$("night").setAttribute("aria-checked",String(!!n.enabled));$("nightBox").classList.toggle("hidden",!n.enabled);
+ $("nightFrom").value=n.from||"23:00";$("nightTo").value=n.to||"07:00";$("nightB").value=n.brightness??8;$("nightBVal").textContent=n.brightness??8}
+function numOr0(v){const n=parseFloat(v);return isNaN(n)?0:n}
+$("lat").oninput=e=>{sys().lat=numOr0(e.target.value);dirty()};$("lon").oninput=e=>{sys().lon=numOr0(e.target.value);dirty()};
+$("tz").onchange=e=>{const v=e.target.value,z=ZONES.find(x=>x[0]===v);$("tzCustomBox").classList.toggle("hidden",!!z);if(z){sys().tz=z[1];sys().tzName=v}else{sys().tzName="custom"}dirty()};
+$("tzCustom").oninput=e=>{sys().tz=e.target.value.trim();sys().tzName="custom";dirty()};
+$("tzBrowser").onclick=()=>{const n=Intl.DateTimeFormat().resolvedOptions().timeZone;const z=ZONES.find(x=>x[0]===n);
+ if(!z)return toast("Your device's time zone ("+n+") isn't in the list. Pick a city with the same clock, or enter a POSIX string.",true);sys().tz=z[1];sys().tzName=n;renderSystem();dirty()};
+$("bright").oninput=e=>{sys().brightness=+e.target.value;$("brightVal").textContent=e.target.value;dirty()};
+const night=()=>{sys().night=sys().night||{};return sys().night};
+wireSwitch($("night"),v=>{night().enabled=v;$("nightBox").classList.toggle("hidden",!v);dirty()});
+$("nightFrom").oninput=e=>{night().from=e.target.value;dirty()};$("nightTo").oninput=e=>{night().to=e.target.value;dirty()};
+$("nightB").oninput=e=>{night().brightness=+e.target.value;$("nightBVal").textContent=e.target.value;dirty()};
+
+async function loadWifi(){try{const w=await api("/api/wifi");$("ssid").value=w.ssid;$("wpassHint").textContent=w.passwordSet?"Leave empty to keep the current password.":"";
+ $("adminHint").textContent=w.adminSet?"Leave empty to keep the current one.":"Not set: anyone on your network can change soko."}catch(e){}}
+$("wifiForm").onsubmit=async e=>{e.preventDefault();const m=$("wifiMsg");msg(m,"Saving…");
+ try{const j=await api("/api/wifi",{method:"POST",body:new URLSearchParams(new FormData(e.target))});
+ j.ok?msg(m,"Saved. Restarting: reconnect in about 20 seconds, at http://soko.local if you changed network.","ok"):msg(m,j.error,"err")}catch(er){msg(m,er.message,"err")}};
+
+function upBin(path,field,input){const f=$(input).files[0],m=$("upMsg"),p=$("prog");if(!f)return msg(m,"Choose a .bin file first.","err");
+ const fd=new FormData();fd.append(field,f,f.name);p.classList.remove("hidden");msg(m,"Uploading…");
+ uploadForm(path,fd,v=>p.value=v*100).then(()=>{msg(m,"Done. Restarting: this page reloads in 20 seconds.","ok");setTimeout(()=>location.reload(),20000)}).catch(e=>msg(m,e.message,"err"))}
+$("fwUp").onclick=()=>upBin("/update","firmware","fw");$("logoUp").onclick=()=>upBin("/api/logos","file","logoFile");
+twoStep($("restartBtn"),"Restart","Click again to restart",async()=>{await api("/api/restart",{method:"POST"});toast("Restarting…")});
+
+// ---------- start ----------
+window.addEventListener("beforeunload",e=>{if(isDirty()){e.preventDefault();e.returnValue=""}});
+(async()=>{examples();await status();await Promise.all([loadConfig(),loadWifi(),loadFiles()]);
+ const[t,s]=location.hash.slice(1).split(":");if(TABS.includes(t))showTab(t,SUBS.includes(s)?s:undefined);else if(STATUS.setup)showTab("settings","wifi");
+ refreshMirror();setInterval(refreshMirror,1000);setInterval(status,4000)})();
+</script></body></html>

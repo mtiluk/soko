@@ -32,7 +32,10 @@ class RadarScreen(FlightScreen):
             self._route.text = "---"
             self._actype.text = "----"
             self._range.text = ""
-            self._status("Scanning", "{}nm radius".format(radar.radius_nm), theme.DIM)
+            if radar.online:
+                self._status("Scanning", "{}nm radius".format(radar.radius_nm), theme.DIM)
+            else:
+                self._status("No network", "Retrying...", theme.DIM)
             return
 
         self._logo(state.logo or state.callsign[:3])

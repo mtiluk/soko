@@ -1,3 +1,13 @@
 .venv/
 settings.toml
 config.json
+
+# firmware build output and generated assets
+firmware/**/.pio/
+firmware/data/
+firmware/src/font_spleen.h
+firmware/src/icons_data.h
+firmware/src/web_page.h
+__pycache__/
+firmware/src/font_inter.h
+firmware/flicker-test/

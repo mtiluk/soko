@@ -1,8 +1,13 @@
 import math
-import time
+
+from soko.system import ticks, since
 
 EARTH_RADIUS_NM = 3440.065
 TAXI_KT = 40
+# Within this distance of an airport and slower than TAXI_KT counts as on the ground there.
+NEAR_NM = 5
+# First seen airborne this close to the origin still counts as seeing the departure.
+DEPARTURE_NM = 30
 
 
 def distance_nm(a, b):
@@ -91,7 +96,9 @@ class FlightState:
         self.last_seen = None
         self.place = ""
         self.place_at = None
+        self.seen_ground = False
         self.departed_at = None
+        self.arrived_at = None
 
     def apply_aircraft(self, a):
         """Hydrate from a raw adsb.lol record."""
@@ -102,30 +109,57 @@ class FlightState:
         self.gs = _num(a.get("gs"))
         self.alt = _num(a.get("alt_baro"))
         self.track = _num(a.get("track"))
-        self.last_seen = time.monotonic()
+        self.last_seen = ticks()
 
     @property
     def position(self):
         return None if self.lat is None else (self.lat, self.lon)
 
     def fresh(self):
-        return (self.last_seen is not None
-                and time.monotonic() - self.last_seen < self.stale_after)
+        return self.last_seen is not None and since(self.last_seen) < self.stale_after
+
+    def expired(self, after_seconds):
+        """True once nothing has been heard for after_seconds, meaning this
+        flight is over and the next one with the same callsign is a new trip."""
+        return self.last_seen is not None and since(self.last_seen) > after_seconds
 
     def have_anything(self):
         return self.last_seen is not None or bool(self.route)
 
     def note_movement(self):
-        """Start the clock the first time the aircraft is seen airborne."""
-        if self.gs and self.gs > TAXI_KT and self.departed_at is None:
-            self.departed_at = time.monotonic()
+        """Track departure and arrival times from ground speed.
+
+        The departure clock only starts if we saw the aircraft on the ground
+        or just after takeoff, so booting mid-flight doesn't produce a bogus
+        flight time. Arrival freezes the clock so it stops counting once landed."""
+        if self.gs is None:
+            return
+        moving = self.gs > TAXI_KT
+
+        if not moving:
+            self.seen_ground = True
+            legs = self.legs()
+            if (self.departed_at is not None and self.arrived_at is None
+                    and legs is not None and legs[1] < NEAR_NM):
+                self.arrived_at = ticks()
+            return
+
+        if self.arrived_at is not None:
+            # Fast again after "landing": it was a go-around or a bad fix.
+            self.arrived_at = None
+        if self.departed_at is None:
+            legs = self.legs()
+            if self.seen_ground or (legs is not None and legs[0] < DEPARTURE_NM):
+                self.departed_at = ticks()
 
     @property
     def elapsed(self):
-        """Hours since we first saw it moving, or None. Resets on reboot."""
+        """Hours from departure to arrival (or now), or None if we didn't see
+        it depart. Resets on reboot."""
         if self.departed_at is None:
             return None
-        return (time.monotonic() - self.departed_at) / 3600.0
+        end = self.arrived_at if self.arrived_at is not None else ticks()
+        return (end - self.departed_at) / 3600000.0
 
     def needs_place(self, min_move_nm=20):
         """True when the position has drifted far enough to re-geocode."""
@@ -160,28 +194,37 @@ class RadarState:
         self.cache_size = cache_size
         self.aircraft = []
         self.current = None
-        self.since = 0.0
+        self.since = 0
         self.shown = []
         self.routes = {}
+        self.polled = False    # at least one poll has completed
+        self.online = True     # the most recent poll succeeded
 
     def update_list(self, aircraft):
+        """Take a poll result: a list of records, or None if the poll failed.
+        On failure the previous list is kept so the rotation carries on."""
+        if aircraft is None:
+            self.online = False
+            return
+        self.online = True
+        self.polled = True
         self.aircraft = [a for a in aircraft
                          if _looks_airline(_callsign_of(a)) and a.get("lat") is not None]
 
     def due(self):
         """True when it's time to move to the next aircraft."""
-        return self.current is None or time.monotonic() - self.since >= self.hold
+        return self.current is None or since(self.since) >= self.hold
 
     def choose(self):
         """Advance to the next aircraft, nearest-first, skipping recent ones.
         Returns the new current, or None if nothing is in range."""
-        now = time.monotonic()
+        now = ticks()
         cands = self.aircraft
         if not cands:
             self.current = None
             return None
 
-        if self.current is not None and now - self.since < self.hold:
+        if self.current is not None and (now - self.since) / 1000 < self.hold:
             for a in cands:
                 if _callsign_of(a) == self.current.callsign:
                     self.current.apply_aircraft(a)
@@ -211,7 +254,7 @@ class RadarState:
     def skip(self):
         """Drop the current pick so the next choose() moves on."""
         self.current = None
-        self.since = 0.0
+        self.since = 0
 
     def remember_route(self, state):
         self.routes[state.callsign] = (

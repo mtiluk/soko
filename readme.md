@@ -208,3 +208,14 @@ The brightness values are multiples of `0x20` because the matrix runs at `bit_de
 ![Loading Screen](./images/loading.jpg 'Loading Screen')
 ![Radar Screen One](./images/radar-one.jpg 'Radar Screen One')
 ![Radar Screen Two](./images/radar-two.jpg 'Radar Screen Two')
+
+## Licence
+
+soko is licensed under the [GNU General Public License v3.0](./LICENSE). You're free to use, change and share it; if you distribute a modified version, including on a device you sell, you must make its source available under the same licence.
+
+Included work under its own licence:
+
+- [Spleen](https://github.com/fcambus/spleen), the panel font, by Frederic Cambus: BSD 2-Clause.
+- [Inter](https://github.com/rsms/inter), the web panel font, by Rasmus Andersson: SIL Open Font License 1.1.
+
+The airline logos in [`logos/`](./logos) are trademarks of their owners and aren't covered by this licence.
